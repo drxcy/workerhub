@@ -1,0 +1,5 @@
+//! Pure domain core: no I/O, no async, no frameworks.
+
+pub mod booking;
+pub mod ids;
+pub mod money;
