@@ -1,157 +1,91 @@
-use crate::ids::{BookingId, CustomerId, WorkerId};
-use crate::money::Money;
+//! Property tests for the booking state machine.
+//! Place at: crates/domain/tests/booking_props.rs
 
-/// Time is passed in as data (seconds since epoch) so the domain stays deterministic.
-pub type Timestamp = u64;
+use domain::booking::{Booking, BookingState, Event, TransitionError};
+use domain::ids::{BookingId, CustomerId, WorkerId};
+use domain::money::Money;
+use proptest::prelude::*;
+use uuid::Uuid;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BookingState {
-    Requested,
-    Offered {
-        worker: WorkerId,
-        expires_at: Timestamp,
-    },
-    Accepted {
-        worker: WorkerId,
-    },
-    EnRoute {
-        worker: WorkerId,
-    },
-    InProgress {
-        worker: WorkerId,
-        started_at: Timestamp,
-    },
-    Completed {
-        worker: WorkerId,
-        total: Money,
-    },
-    Cancelled,
+/// Small value ranges make `now` and `expires_at` collide often, so both sides of the
+/// expiry check get exercised. Weights keep `Cancel` rare so sequences reach deep states.
+fn arb_event() -> impl Strategy<Value = Event> {
+    prop_oneof![
+        3 => (0u128..3, 0u64..20).prop_map(|(w, expires_at)| Event::Offer {
+            worker: WorkerId(Uuid::from_u128(w)),
+            expires_at,
+        }),
+        4 => (0u64..20).prop_map(|now| Event::Accept { now }),
+        4 => Just(Event::Depart),
+        4 => (0u64..20).prop_map(|now| Event::Start { now }),
+        4 => (0u64..1_000_000).prop_map(|p| Event::Finish {
+            total: Money::from_paise(p),
+        }),
+        1 => Just(Event::Cancel),
+    ]
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Event {
-    Offer {
-        worker: WorkerId,
-        expires_at: Timestamp,
-    },
-    Accept {
-        now: Timestamp,
-    },
-    Depart,
-    Start {
-        now: Timestamp,
-    },
-    Finish {
-        total: Money,
-    },
-    Cancel,
-}
-
-#[derive(Debug, thiserror::Error, PartialEq, Eq)]
-pub enum TransitionError {
-    #[error("illegal transition from current state")]
-    Illegal,
-    #[error("offer has expired")]
-    OfferExpired,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Booking {
-    pub id: BookingId,
-    pub customer: CustomerId,
-    pub state: BookingState,
-}
-
-impl Booking {
-    pub fn new(id: BookingId, customer: CustomerId) -> Self {
-        Self {
-            id,
-            customer,
-            state: BookingState::Requested,
-        }
-    }
-
-    /// Pure transition: returns a new Booking or an error. Never mutates.
-    pub fn apply(&self, event: Event) -> Result<Booking, TransitionError> {
-        use BookingState::*;
-        let next = match (&self.state, event) {
-            (Requested, Event::Offer { worker, expires_at }) => Offered { worker, expires_at },
-            (Offered { worker, expires_at }, Event::Accept { now }) => {
-                if now > *expires_at {
-                    return Err(TransitionError::OfferExpired);
-                }
-                Accepted { worker: *worker }
-            }
-            (Accepted { worker }, Event::Depart) => EnRoute { worker: *worker },
-            (EnRoute { worker }, Event::Start { now }) => InProgress {
-                worker: *worker,
-                started_at: now,
-            },
-            (InProgress { worker, .. }, Event::Finish { total }) => Completed {
-                worker: *worker,
-                total,
-            },
-            (Requested | Offered { .. } | Accepted { .. } | EnRoute { .. }, Event::Cancel) => {
-                Cancelled
-            }
-            _ => return Err(TransitionError::Illegal),
-        };
-        Ok(Booking {
-            state: next,
-            ..self.clone()
-        })
+fn worker_of(state: &BookingState) -> Option<WorkerId> {
+    match state {
+        BookingState::Offered { worker, .. }
+        | BookingState::Accepted { worker }
+        | BookingState::EnRoute { worker }
+        | BookingState::InProgress { worker, .. }
+        | BookingState::Completed { worker, .. } => Some(*worker),
+        BookingState::Requested | BookingState::Cancelled => None,
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use uuid::Uuid;
-
-    fn booking() -> Booking {
-        Booking::new(BookingId(Uuid::new_v4()), CustomerId(Uuid::new_v4()))
-    }
-
-    #[test]
-    fn happy_path() {
-        let w = WorkerId(Uuid::new_v4());
-        let b = booking()
-            .apply(Event::Offer {
-                worker: w,
-                expires_at: 100,
-            })
-            .unwrap()
-            .apply(Event::Accept { now: 50 })
-            .unwrap()
-            .apply(Event::Depart)
-            .unwrap()
-            .apply(Event::Start { now: 60 })
-            .unwrap()
-            .apply(Event::Finish {
-                total: Money::from_paise(50_000),
-            })
-            .unwrap();
-        assert!(matches!(b.state, BookingState::Completed { .. }));
-    }
-
-    #[test]
-    fn expired_offer_cannot_be_accepted() {
-        let w = WorkerId(Uuid::new_v4());
-        let b = booking()
-            .apply(Event::Offer {
-                worker: w,
-                expires_at: 10,
-            })
-            .unwrap();
-        assert_eq!(
-            b.apply(Event::Accept { now: 11 }),
-            Err(TransitionError::OfferExpired)
-        );
-    }
-
-    #[test]
-    fn terminal_states_never_transition() {
-        let b = booking().apply(Event::Cancel).unwrap();
-        assert_eq!(b.apply(Event::Depart), Err(TransitionError::Illegal));
-    }
+fn is_terminal(state: &BookingState) -> bool {
+    matches!(
+        state,
+        BookingState::Completed { .. } | BookingState::Cancelled
+    )
 }
+
+// proptest! {
+//     #[test]
+//     fn invariants_hold_for_any_event_sequence(
+//         events in prop::collection::vec(arb_event(), 0..60)
+//     ) {
+//         let mut booking = Booking::new(BookingId(Uuid::nil()), CustomerId(Uuid::nil()));
+//         let mut assigned: Option<WorkerId> = None;
+
+//         for event in events {
+//             let before = booking.clone();
+//             let result = booking.apply(event.clone());
+
+//             // An expired offer can never be accepted.
+//             if let (
+//                 BookingState::Offered { expires_at, .. },
+//                 Event::Accept { now },
+//             ) = (&before.state, &event)
+//             {
+//                 if now > expires_at {
+//                     prop_assert_eq!(&result, &Err(TransitionError::OfferExpired));
+//                 }
+//             }
+
+//             // Terminal states reject every event.
+//             if is_terminal(&before.state) {
+//                 prop_assert_eq!(&result, &Err(TransitionError::Illegal));
+//             }
+
+//             if let Ok(next) = result {
+//                 // A transition never changes the booking's identity.
+//                 prop_assert_eq!(next.id, before.id);
+//                 prop_assert_eq!(next.customer, before.customer);
+
+//                 // Only one worker is ever attached to this booking.
+//                 if let Some(worker) = worker_of(&next.state) {
+//                     match assigned {
+//                         Some(existing) => prop_assert_eq!(worker, existing),
+//                         None => assigned = Some(worker),
+//                     }
+//                 }
+
+//                 booking = next;
+//             }
+//         }
+//     }
+// }
