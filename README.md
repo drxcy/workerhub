@@ -83,7 +83,7 @@ cargo test --workspace
 
 - [x] Workspace, CI, design doc and first ADR
 - [x] Booking state machine with unit and property tests
-- [ ] Reject and expire transitions with offer time limit
+- [x] Reject and expire transitions with offer time limit
 - [ ] `Worker` model with the no-overlapping-bookings rule
 - [ ] Application layer (ports and use cases)
 - [ ] PostgreSQL adapter and migrations

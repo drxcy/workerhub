@@ -281,9 +281,10 @@ ls crates/domain/tests                              # check which test files exi
 - [x] `domain` crate: IDs, `Money`, booking state machine
 - [x] Unit tests and property tests with invariants
 - [x] GitHub repo, authentication, branch and PR workflow
+- [x] Reject/expire transitions with offer TTL and `declined` list (`feat/reject-expire`)
 
 **In progress**
-- [ ] Reject/expire transitions with offer TTL and `declined` list (`feat/reject-expire`)
+- [x] Reject/expire transitions with offer TTL and `declined` list (`feat/reject-expire`)
 
 **Next**
 - [ ] `Worker` model with availability and the no-overlapping-bookings rule (write an ADR for where this rule lives)
