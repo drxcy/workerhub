@@ -1,7 +1,8 @@
 # ADR-0002: Where the "no overlapping bookings" rule lives
 
 ## Status
-Proposed (draft, to be reviewed and confirmed by the project owner)
+- Proposed (draft, to be reviewed and confirmed by the project owner)
+- Accepted for now (it can reviewed and redesign in future in comming days)
 
 ## Date
 2026-12-26
@@ -73,7 +74,7 @@ Offers do **not** reserve time. A worker may be offered overlapping jobs, and th
 
 ## Open questions
 
-1. Should reserving the same `booking_id` twice be an **error** or an **idempotent no-op**? (Idempotent is friendlier to retries.)
+1. Should reserving the same `booking_id` twice be an **error** or an **idempotent no-op**? (Idempotent is friendlier to retries.)[for now 1. Reserving the same `booking_id` twice is an idempotent no-op (decided).]
 2. Do we need a **travel-time buffer** between jobs? Not for v1, but the interval type should leave room for it.
 3. What happens when a job **overruns** its slot? The v1 answer is that the slot stays as booked, and the overrun is a business problem handled outside the domain.
 4. Should a worker be able to **block time** (lunch, a day off)? This would be the same mechanism with a reservation that has no booking.
