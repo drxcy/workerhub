@@ -3,3 +3,4 @@
 pub mod booking;
 pub mod ids;
 pub mod money;
+pub mod time_slot;
