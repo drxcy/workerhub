@@ -78,3 +78,20 @@ Offers do **not** reserve time. A worker may be offered overlapping jobs, and th
 2. Do we need a **travel-time buffer** between jobs? Not for v1, but the interval type should leave room for it.
 3. What happens when a job **overruns** its slot? The v1 answer is that the slot stays as booked, and the overrun is a business problem handled outside the domain.
 4. Should a worker be able to **block time** (lunch, a day off)? This would be the same mechanism with a reservation that has no booking.
+```bash
+git switch main && git pull
+git switch -c docs/adr-0002
+cp /mnt/c/Users/<YourWindowsUsername>/Downloads/0002-worker-schedule-and-overlap-rule.md docs/adr/
+git add docs/adr
+git commit -m "docs: add ADR-0002 worker schedule and overlap rule"
+git push -u origin docs/adr-0002
+gh pr create --base main --title "docs: ADR-0002 worker schedule" --body "Proposes where the no-overlap rule lives."
+
+git add docs/adr
+git commit -m "docs: accept ADR-0002 worker schedule and overlap rule"
+git push -u origin docs/adr-0002
+gh pr create --base main --title "docs: ADR-0002 worker schedule" --body "Accepted: Worker aggregate plus DB exclusion constraint."
+gh pr checks --watch
+gh pr merge --squash --delete-branch
+git switch main && git pull
+```
