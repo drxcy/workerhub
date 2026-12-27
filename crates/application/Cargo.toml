@@ -9,3 +9,5 @@ workspace = true
 [dependencies]
 domain = { path = "../domain" }
 thiserror = "1"
+[dev-dependencies]
+uuid = "1"
