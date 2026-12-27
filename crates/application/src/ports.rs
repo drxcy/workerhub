@@ -46,3 +46,18 @@ pub trait Store {
         f: impl FnOnce(&mut dyn Tx) -> Result<T, AppError>,
     ) -> Result<T, AppError>;
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn domain_and_store_errors_convert_into_app_error() {
+        let from_worker: AppError = WorkerError::Overlaps.into();
+        let from_transition: AppError = TransitionError::Illegal.into();
+        let from_store: AppError = StoreError::NotFound.into();
+
+        assert!(matches!(from_worker, AppError::WorkerError(_)));
+        assert!(matches!(from_transition, AppError::BookingError(_)));
+        assert!(matches!(from_store, AppError::StoreError(_)));
+        assert_eq!(from_store.to_string(), StoreError::NotFound.to_string());
+    }
+}
