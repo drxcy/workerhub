@@ -2,7 +2,8 @@
 //!
 //! Invariant: `start < end`. The fields are private, so an invalid slot cannot exist.
 //! The `overlaps` method implements the half-open rule: slots that only touch at a boundary do not overlap.
-use crate::booking::Timestamp;
+// use crate::booking::Timestamp;
+use crate::time::Timestamp;
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum TimeSlotError {
     #[error("time slot has already passed")]

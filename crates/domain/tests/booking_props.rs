@@ -3,6 +3,7 @@
 use domain::booking::{Booking, BookingState, Event, TransitionError, OFFER_TTL_SECS};
 use domain::ids::{BookingId, CustomerId, WorkerId};
 use domain::money::Money;
+use domain::time_slot::TimeSlot;
 use proptest::prelude::*;
 use uuid::Uuid;
 
@@ -50,9 +51,11 @@ proptest! {
     fn invariants_hold_for_any_event_sequence(
         events in prop::collection::vec(arb_event(), 0..60)
     ) {
+        let slot = TimeSlot::new(1000, 2000).unwrap();
         let mut booking = Booking::new(
             BookingId(Uuid::nil()),
             CustomerId(Uuid::nil()),
+            slot,
         );
 
         for event in events {
@@ -104,6 +107,7 @@ proptest! {
                 // g. Identity never changes.
                 prop_assert_eq!(next.id, before.id);
                 prop_assert_eq!(next.customer, before.customer);
+                prop_assert_eq!(next.slot, before.slot);
 
                 // c. Declined list changes exactly when an offer is rejected or expires.
                 match (&before.state, &event) {
@@ -147,8 +151,8 @@ proptest! {
 fn booking_can_be_reoffered_after_worker_rejects() {
     let worker_a = WorkerId(Uuid::from_u128(1));
     let worker_b = WorkerId(Uuid::from_u128(2));
-
-    let mut booking = Booking::new(BookingId(Uuid::nil()), CustomerId(Uuid::nil()));
+    let slot = TimeSlot::new(1000, 2000).unwrap();
+    let mut booking = Booking::new(BookingId(Uuid::nil()), CustomerId(Uuid::nil()), slot);
 
     // Worker A receives an offer, then rejects.
     booking = booking

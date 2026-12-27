@@ -1,8 +1,9 @@
 use crate::ids::{BookingId, CustomerId, WorkerId};
 use crate::money::Money;
-
+use crate::time::Timestamp;
+use crate::time_slot::TimeSlot;
 /// Time is passed in as data (seconds since epoch) so the domain stays deterministic.
-pub type Timestamp = u64;
+// pub type Timestamp = u64;
 
 /// How long a worker has to accept or reject an offer.
 pub const OFFER_TTL_SECS: u64 = 60;
@@ -64,13 +65,15 @@ pub struct Booking {
     pub state: BookingState,
     /// Workers who rejected, or let an offer expire. They are never offered this booking again.
     pub declined: Vec<WorkerId>,
+    pub slot: TimeSlot,
 }
 
 impl Booking {
-    pub fn new(id: BookingId, customer: CustomerId) -> Self {
+    pub fn new(id: BookingId, customer: CustomerId, slot: TimeSlot) -> Self {
         Self {
             id,
             customer,
+            slot,
             state: BookingState::Requested,
             declined: Vec::new(),
         }
@@ -145,7 +148,11 @@ mod tests {
     use uuid::Uuid;
 
     fn booking() -> Booking {
-        Booking::new(BookingId(Uuid::new_v4()), CustomerId(Uuid::new_v4()))
+        Booking::new(
+            BookingId(Uuid::new_v4()),
+            CustomerId(Uuid::new_v4()),
+            TimeSlot::new(1000, 2000).unwrap(),
+        )
     }
 
     fn worker() -> WorkerId {
