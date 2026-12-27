@@ -3,8 +3,7 @@ use crate::money::Money;
 use crate::time::Timestamp;
 use crate::time_slot::TimeSlot;
 /// Time is passed in as data (seconds since epoch) so the domain stays deterministic.
-// pub type Timestamp = u64;
-
+/// pub type Timestamp = u64;
 /// How long a worker has to accept or reject an offer.
 pub const OFFER_TTL_SECS: u64 = 60;
 
