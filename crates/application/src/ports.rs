@@ -55,9 +55,9 @@ mod tests {
         let from_transition: AppError = TransitionError::Illegal.into();
         let from_store: AppError = StoreError::NotFound.into();
 
-        assert!(matches!(from_worker, AppError::Worker(_)));
-        assert!(matches!(from_transition, AppError::Transition(_)));
-        assert!(matches!(from_store, AppError::Store(_)));
+        assert!(matches!(from_worker, AppError::WorkerError(_)));
+        assert!(matches!(from_transition, AppError::BookingError(_)));
+        assert!(matches!(from_store, AppError::StoreError(_)));
         assert_eq!(from_store.to_string(), StoreError::NotFound.to_string());
     }
 }
