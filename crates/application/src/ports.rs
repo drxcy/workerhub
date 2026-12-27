@@ -1,8 +1,8 @@
 //ports.rs
-use domain::booking::{Booking,TransitionError};
-use domain::ids::{BookingId,WorkerId};
+use domain::booking::{Booking, TransitionError};
+use domain::ids::{BookingId, WorkerId};
 use domain::time::Timestamp;
-use domain::worker::{Worker,WorkerError};
+use domain::worker::{Worker, WorkerError};
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum StoreError {
     #[error("Resource not found")]
@@ -29,7 +29,7 @@ pub trait Clock {
 ///`*_for_update` locks the record until the transaction ends.
 /// Always acquire `worker_for_update` before `booking_for_update` to prevent
 /// AB-BA deadlocks across concurrent use cases.
-/// `save_*` methods must be called before the transaction ends to persist changes. 
+///
 pub trait Tx {
     fn booking_for_update(&mut self, id: BookingId) -> Result<Booking, StoreError>;
     fn worker_for_update(&mut self, id: WorkerId) -> Result<Worker, StoreError>;
