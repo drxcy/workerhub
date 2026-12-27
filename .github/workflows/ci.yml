@@ -12,3 +12,8 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+      - name: Domain must stay free of I/O crates
+        run: |
+          if cargo tree -p domain --edges normal | grep -E "sqlx|axum|tokio|application"; then
+            echo "domain depends on a forbidden crate"; exit 1
+          fi
